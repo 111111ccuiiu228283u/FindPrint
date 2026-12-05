@@ -3,74 +3,100 @@
 <html>
 <head>
 <title>FindPrint</title>
-<meta name="description" content="Find amazing 3D printable models with FindPrint.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
 <style>
+* {box-sizing:border-box}
+
 body {
-    margin: 0;
-    background: #10131c;
-    color: white;
-    font-family: Arial;
+    margin:0;
+    background:#10131c;
+    color:white;
+    font-family:Arial;
 }
 
 header {
-    background: #1b2639;
-    text-align: center;
-    padding: 30px;
+    background:#1b2639;
+    text-align:center;
+    padding:30px;
 }
 
 h1 {
-    color: #38d9ff;
-    font-size: 42px;
+    color:#38d9ff;
+    font-size:42px;
 }
 
 input {
-    width: 60%;
-    max-width: 500px;
-    padding: 15px;
-    border-radius: 10px;
-    border: 0;
+    width:65%;
+    max-width:500px;
+    padding:15px;
+    border-radius:10px;
+    border:0;
+    font-size:16px;
 }
 
 button {
-    padding: 15px 22px;
-    background: #38d9ff;
-    border: 0;
-    border-radius: 10px;
-    cursor: pointer;
+    padding:15px 22px;
+    background:#38d9ff;
+    border:0;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover {
+    background:#80eaff;
 }
 
 .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(260px,1fr));
-    gap: 22px;
-    padding: 25px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+    gap:22px;
+    padding:25px;
 }
 
 .card {
-    background: #202b40;
-    border-radius: 15px;
-    overflow: hidden;
+    background:#202b40;
+    border:1px solid #35445e;
+    border-radius:15px;
+    overflow:hidden;
+    transition:0.2s;
+}
+
+.card:hover {
+    transform:translateY(-4px);
+    border-color:#38d9ff;
 }
 
 .card img {
-    width: 100%;
-    height: 230px;
-    object-fit: contain;
-    background: #151b28;
+    width:100%;
+    height:230px;
+    object-fit:contain;
+    background:#151b28;
 }
 
 .info {
-    padding: 17px;
+    padding:17px;
 }
 
 h2 {
-    color: #38d9ff;
+    color:#38d9ff;
+}
+
+p {
+    color:#c4cedd;
+    line-height:1.5;
 }
 
 a {
-    color: #38d9ff;
+    color:#38d9ff;
+}
+
+#status {
+    color:#c4cedd;
+}
+
+.small {
+    color:#aabbd1;
+    font-size:13px;
 }
 </style>
 </head>
@@ -81,75 +107,100 @@ a {
 <h1>🖨️ FindPrint</h1>
 <p>Find amazing 3D prints from around the world!</p>
 
-<input id="search" placeholder="Search 3D models...">
+<input id="search"
+placeholder="Search Benchy, dragon, vase..."
+onkeydown="if(event.key==='Enter') searchModels()">
+
 <button onclick="searchModels()">SEARCH</button>
 
-<p id="status">Welcome to FindPrint!</p>
+<p id="status">Loading FindPrint...</p>
 </header>
 
 <div class="gallery" id="gallery"></div>
 
 <script>
+const gallery = document.getElementById("gallery");
+
+function addModel(model) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    if (model.image) {
+        const img = document.createElement("img");
+        img.src = model.image;
+        img.alt = model.name;
+
+        img.onerror = () => {
+            img.style.display = "none";
+        };
+
+        card.appendChild(img);
+    }
+
+    const info = document.createElement("div");
+    info.className = "info";
+
+    const title = document.createElement("h2");
+    title.textContent = model.name;
+
+    const desc = document.createElement("p");
+    desc.textContent =
+        model.description || "Open the original model page for details.";
+
+    const creator = document.createElement("p");
+    creator.className = "small";
+    creator.textContent = "Creator: " + model.creator;
+
+    const link = document.createElement("a");
+    link.href = model.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "VIEW ORIGINAL MODEL →";
+
+    info.append(title, desc, creator, link);
+    card.appendChild(info);
+    gallery.appendChild(card);
+}
+
 async function searchModels() {
-    const query = document.getElementById("search").value.trim();
-    const gallery = document.getElementById("gallery");
-    const status = document.getElementById("status");
+    let query = document.getElementById("search").value.trim();
 
     if (!query) return;
 
     gallery.innerHTML = "";
-    status.textContent = "Searching...";
+
+    document.getElementById("status").textContent =
+        "FindPrint is searching...";
 
     try {
-        const response = await fetch(
-            "/api/search?q=" + encodeURIComponent(query)
+        let response = await fetch(
+            "https://findprint.onrender.com/api/search?q=" + encodeURIComponent(query)
         );
 
-        const data = await response.json();
+        let data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error || "Search failed");
+            throw new Error(data.error);
         }
 
-        data.models.forEach(model => {
-            const card = document.createElement("div");
-            card.className = "card";
+        data.models.forEach(addModel);
 
-            const img = document.createElement("img");
-            img.src = model.image;
-            img.alt = model.name;
+        document.getElementById("status").textContent =
+            data.models.length + " models found!";
 
-            const info = document.createElement("div");
-            info.className = "info";
+        if (data.models.length === 0) {
+            document.getElementById("status").textContent =
+                "No models found.";
+        }
 
-            const title = document.createElement("h2");
-            title.textContent = model.name;
-
-            const description = document.createElement("p");
-            description.textContent = model.description;
-
-            const creator = document.createElement("p");
-            creator.textContent = "Creator: " + model.creator;
-
-            const link = document.createElement("a");
-            link.href = model.url;
-            link.target = "_blank";
-            link.rel = "noopener";
-            link.textContent = "VIEW MODEL →";
-
-            info.append(title, description, creator, link);
-            card.append(img, info);
-            gallery.append(card);
-        });
-
-        status.textContent = data.models.length + " models found!";
-
-    } catch (error) {
-        status.textContent = "Search error: " + error.message;
+    } catch(error) {
+        document.getElementById("status").textContent =
+            "ERROR: " + error.message;
     }
 }
 
 document.getElementById("search").value = "Benchy";
+searchModels();
 </script>
 
 </body>
